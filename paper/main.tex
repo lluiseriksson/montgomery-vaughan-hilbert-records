@@ -1,0 +1,654 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title{Strict Two-Sided World Records for the 1974 Montgomery-Vaughan Weighted Hilbert Inequality}
+\author{Llu\'is Eriksson}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Let $(\lambda_k)_{k \in \mathbb{Z}}$ be a strictly increasing sequence of real numbers with local spacings $\delta_k := \min(\lambda_k - \lambda_{k-1}, \lambda_{k+1} - \lambda_k)$. In 1974, Montgomery and Vaughan established the weighted Hilbert inequality
+\[
+\left|\sum_{\substack{1 \le m, n \le N \\ m \ne n}} \frac{z_m \overline{z_n}}{\lambda_m - \lambda_n}\right| \le \overline{C}_1 \sum_{n=1}^N \frac{|z_n|^2}{\delta_n}
+\]
+with $\overline{C}_1 \le \frac{3\pi}{2} \approx 4.7124$, and posed the problem of determining the sharp constant $\overline{C}_1$ (Problem~21 in Montgomery's CBMS lectures). For 42 years, the best known upper bound has been Preissmann's 1984 record $\overline{C}_1 \le \pi\sqrt{1 + \frac{2}{3}\sqrt{\frac{6}{5}}} \approx 4.13247$, derived from $\overline{C}(\frac{1}{2}) \le \frac{\pi^2}{3}(1 + \sqrt{\frac{6}{5}}) \approx 6.89374$ in Yangjit's parametric family $\overline{C}(\alpha)$. On the lower side, Yangjit (2023) proved $\overline{C}(\frac{1}{2}) \ge 0.35047\,\pi^2 \approx 3.45900$, and Rodgers (August 2026) disproved the 52-year conjecture $\overline{C}_1 = \pi$ by showing $\overline{C}_1 \ge \pi + 1.681 \times 10^{-8}$.
+
+We establish strict new records on both sides of the problem simultaneously. First, via a one-parameter exact symmetric kernel splitting $M - \gamma K = \frac{1}{2}(A_\gamma + A_\gamma^\top)$ at $\gamma = \frac{29}{100}$, an analytic dimension reduction ($d_3^* = d_2$), a log-linear tail renormalization, and a 1D decoupled rigorous interval certification, we prove $\overline{C}(\frac{1}{2}) < \frac{6632}{1000} = 6.632$ and $\overline{C}_1 < \frac{4069}{1000} = 4.069$, breaking Preissmann's 1984 world record for the first time in 42 years and strictly improving Yangjit's upper bound on $\overline{C}(\alpha)$ for every $\alpha \in [\frac{1}{2}, \frac{3}{2}] \setminus \{1\}$. Second, by extending Rodgers's one-atom operator to a $K$-atom half-lattice coupled to a half-line continuum and solving the exact Mellin-Toeplitz Schur complement, we certify $\overline{C}_1 > 3.142480$ at $K = 500$, raising the proven excess $\overline{C}_1 - \pi > 8.873 \times 10^{-4}$ by a factor exceeding $52{,}780$ over Rodgers (2026). Third, using an exact continuum Schur complement with closed-form elementary antiderivatives, we prove $\overline{C}(\frac{1}{2}) > 0.350564\,\pi^2 > 3.459927$, strictly improving Yangjit's 2023 lower bound and raising the barrier for the quadratic reduction method above $3.195265$. Fourth, we classify the exact 1D phase-transition extremizers of the split kernel, proving sharp rational transitions at $\gamma_k = \frac{1}{k+1}$. Every theorem is independently verified across five layers: a zero-float AST-(0,0,0) FLINT-Arb verifier, 55-digit \texttt{mpmath} checks, adversarial \texttt{pytest} controls, and a constructive Lean~4.36.0 (\texttt{Init}-only, axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$) formalization of 18 universal theorems and certificates.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Let $N \ge 2$ be an integer, let $(\lambda_k)_{k \in \mathbb{Z}}$ be a strictly increasing sequence of real numbers, and define the local spacing at index $k$ by
+\begin{equation}\label{eq:delta-def}
+\delta_k := \min\bigl(\lambda_k - \lambda_{k-1},\; \lambda_{k+1} - \lambda_k\bigr) > 0.
+\end{equation}
+The classical Hilbert inequality, first proved by Hilbert (published by Weyl~\cite{Weyl1908}) with constant $2\pi$ and sharpened to the exact constant $\pi$ by Schur~\cite{Schur1911} (see also Hardy, Littlewood, and P\'olya~\cite{HLP1952}), asserts that
+\[
+\left|\sum_{\substack{1 \le m, n \le N \\ m \ne n}} \frac{z_m \overline{z_n}}{m - n}\right| \le \pi \sum_{n=1}^N |z_n|^2
+\]
+for all $z_1, \dots, z_N \in \mathbb{C}$. In their landmark 1974 paper on the large sieve~\cite{MV1974} (following~\cite{MV1973}), Montgomery and Vaughan proved two far-reaching generalizations to arbitrary strictly increasing sequences $(\lambda_k)$: an unweighted bound with uniform spacing $\delta = \inf_k \delta_k$ retaining the sharp constant $\pi$, and the weighted Hilbert inequality
+\begin{equation}\label{eq:mv-weighted}
+\left|\sum_{\substack{1 \le m, n \le N \\ m \ne n}} \frac{z_m \overline{z_n}}{\lambda_m - \lambda_n}\right| \le C_1 \sum_{n=1}^N \frac{|z_n|^2}{\delta_n}.
+\end{equation}
+Denote by $\overline{C}_1$ the infimum of all absolute constants $C_1$ for which~\eqref{eq:mv-weighted} holds universally over all $N \ge 2$, all strictly increasing sequences $(\lambda_k)$, and all $z \in \mathbb{C}^N$. Determining $\overline{C}_1$ was posed by Montgomery and Vaughan~\cite{MV1974} and highlighted as Problem~21 in Montgomery's CBMS monograph~\cite{Montgomery1994}.
+
+Montgomery and Vaughan~\cite{MV1974} proved $\overline{C}_1 \le \frac{3\pi}{2} \approx 4.71239$. Ten years later, Preissmann~\cite{Preissmann1984} (see also Shan~\cite{Shan1984} and Preissmann and L\'ev\^eque~\cite{PL2013}) established the bound
+\begin{equation}\label{eq:preissmann-c1}
+\overline{C}_1 \le \pi\sqrt{1 + \frac{2}{3}\sqrt{\frac{6}{5}}} \approx 4.132474.
+\end{equation}
+Although Selberg remarked in private communication that he had obtained $\overline{C}_1 \le 3.2$ (cf.~\cite{Montgomery1978,Montgomery1994}), no proof was ever published or reconstructed, and~\eqref{eq:preissmann-c1} has stood as the unbroken published upper bound for 42 years.
+
+All published upper bounds on $\overline{C}_1$ pass through the auxiliary quadratic form studied systematically by Yangjit~\cite{Yangjit2023}. For $\alpha \in [0, 2]$, define $\overline{C}(\alpha)$ to be the smallest constant $C(\alpha) \in (0, \infty]$ such that
+\begin{equation}\label{eq:yangjit-family}
+\sum_{\substack{1 \le m, n \le N \\ m \ne n}} \frac{\delta_m^{2-\alpha} \delta_n^\alpha\, t_m t_n}{(\lambda_m - \lambda_n)^2} \le C(\alpha) \sum_{n=1}^N t_n^2
+\end{equation}
+holds for all $N \ge 2$, all strictly increasing sequences $(\lambda_k)$, and all $t_1, \dots, t_N \ge 0$. Yangjit~\cite[Theorems~1.1, 1.3, 1.4]{Yangjit2023} showed that $\overline{C}(\alpha) = \overline{C}(2-\alpha)$, that $\overline{C}(\alpha) = \infty$ for $\alpha < \frac{1}{2}$, that $\overline{C}(1) = \frac{\pi^2}{3}$ is the exact minimum, that $\alpha \mapsto \log \overline{C}(\alpha)$ is convex on $[\frac{1}{2}, \frac{3}{2}]$, and that
+\begin{equation}\label{eq:c1-c12}
+\overline{C}_1 \le \sqrt{\frac{\pi^2}{3} + 2\overline{C}\!\left(\tfrac{1}{2}\right)}.
+\end{equation}
+Montgomery and Vaughan~\cite{MV1974} originally proved $\overline{C}(\frac{1}{2}) \le \frac{17}{2}$ (also used in~\cite{MV1999}), and Preissmann~\cite{Preissmann1984} improved this to
+\begin{equation}\label{eq:preissmann-c12}
+\overline{C}\!\left(\tfrac{1}{2}\right) \le \frac{\pi^2}{3}\left(1 + \sqrt{\frac{6}{5}}\right) \approx 6.893738,
+\end{equation}
+which yields~\eqref{eq:preissmann-c1} via~\eqref{eq:c1-c12}. On the lower side, Yangjit~\cite[Theorem~1.5]{Yangjit2023} proved $\overline{C}(\frac{1}{2}) \ge 0.35047\,\pi^2 \approx 3.45900$, demonstrating that~\eqref{eq:c1-c12} alone cannot yield any upper bound on $\overline{C}_1$ below $3.19497$. Meanwhile, for 52 years it was widely conjectured that $\overline{C}_1 = \pi$ (see also Carneiro and Littmann~\cite{CarneiroLittmann2024} for extremal-function perspectives). In August 2026, Rodgers~\cite{Rodgers2026} disproved $\overline{C}_1 = \pi$ by coupling a single isolated atom at $-1$ to a half-line continuum $[0, \infty)$, proving $\overline{C}_1 \ge \pi + 1.681 \times 10^{-8}$.
+
+In this paper, we strictly break all three standing world records (Preissmann 1984, Rodgers 2026, and Yangjit 2023) and establish the exact 1D phase-transition structure governing our symmetric kernel splitting. Table~\ref{tab:summary} summarizes the quantitative improvements, and Figure~\ref{fig:timeline} illustrates the narrowed admissible intervals for $\overline{C}_1$ and $\overline{C}(\alpha)$.
+
+\begin{table}[t]
+\centering
+\caption{Summary of standing literature records versus the certified bounds proved in this work.}
+\label{tab:summary}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Quantity & Previous Record & This Work & Improvement \\
+\midrule
+$\overline{C}(\frac{1}{2})$ upper & $6.893738$ (Preissmann 1984) & $< 6.632$ (Thm.~\ref{thm:upper}) & $-0.2617$ ($-3.80\%$) \\
+$\overline{C}_1$ upper & $4.132474$ (Preissmann 1984) & $< 4.069$ (Thm.~\ref{thm:upper}) & $-0.0635$ ($-1.54\%$) \\
+$\overline{C}_1 - \pi$ lower & $1.681 \times 10^{-8}$ (Rodgers 2026) & $> 8.873 \times 10^{-4}$ (Thm.~\ref{thm:mellin}) & $> 52{,}780\times$ larger \\
+$\overline{C}(\frac{1}{2})/\pi^2$ lower & $0.35047$ (Yangjit 2023) & $> 0.350564$ (Thm.~\ref{thm:yangjit-lb}) & $+9.4 \times 10^{-5}$ \\
+Barrier $\sqrt{\frac{\pi^2}{3}+2\overline{C}(\frac{1}{2})}$ & $3.19497$ (Yangjit 2023) & $> 3.195265$ (Thm.~\ref{thm:yangjit-lb}) & $+2.95 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[First Upper-Bound Record Since 1984]\label{thm:upper}
+The sharp constants $\overline{C}(\frac{1}{2})$ and $\overline{C}_1$ in~\eqref{eq:yangjit-family} and~\eqref{eq:mv-weighted} satisfy the strict unconditional upper bounds
+\begin{equation}\label{eq:thm1-bounds}
+\overline{C}\!\left(\tfrac{1}{2}\right) < \frac{6632}{1000} = 6.632
+\qquad\text{and}\qquad
+\overline{C}_1 < \frac{4069}{1000} = 4.069.
+\end{equation}
+\end{theorem}
+
+\begin{corollary}[Strict Improvement Across Yangjit's Parametric Family]\label{cor:yangjit-alpha}
+For every $\alpha \in [\frac{1}{2}, \frac{3}{2}] \setminus \{1\}$, letting $t(\alpha) := 2|\alpha - 1| \in (0, 1]$, we have
+\begin{equation}\label{eq:cor-alpha}
+\overline{C}(\alpha) < \left(\frac{6632}{1000}\right)^{t(\alpha)} \left(\frac{\pi^2}{3}\right)^{1 - t(\alpha)}
+< \left(\frac{\pi^2}{3}\left(1 + \sqrt{\frac{6}{5}}\right)\right)^{t(\alpha)} \left(\frac{\pi^2}{3}\right)^{1 - t(\alpha)}.
+\end{equation}
+In particular, $\overline{C}(\frac{5}{8}) < 5.56581$, $\overline{C}(\frac{3}{4}) < 4.67102$, and $\overline{C}(\frac{7}{8}) < 3.92009$.
+\end{corollary}
+
+\begin{theorem}[Multi-Atom Mellin-Toeplitz Lower Bound on $\overline{C}_1$]\label{thm:mellin}
+For every integer $K \ge 1$, the $K$-atom half-lattice $\{-K, \dots, -1\}$ coupled to the continuum $[0, \infty)$ yields a self-adjoint operator on $L^2(0, \infty) \oplus \mathbb{C}^K$ whose spectral radius is bounded above by $\overline{C}_1$ and whose Schur complement on $\mathbb{C}^K$ at spectral parameter $\mu > \pi$ is the Hermitian $K \times K$ matrix $M_K(\mu) = i H_K + C_K(\mu)$ with $(H_K)_{mn} = (n - m)^{-1}$ ($m \ne n$), $(H_K)_{mm} = 0$, and
+\begin{equation}\label{eq:mellin-schur}
+\langle z, C_K(\mu) z \rangle = \frac{1}{2} \int_{-1}^{1} \frac{\left|\sum_{k=1}^K \frac{z_k}{\sqrt{k}} \left(\frac{1+t}{1-t}\right)^{-\frac{i \ln k}{2\pi}}\right|^2}{\mu - \pi t}\, dt.
+\end{equation}
+Evaluating certified integer witnesses $z^{(K)} \in \mathbb{Z}[i]^K$ at $K \in \{10, 50, 200, 500\}$ yields the strictly increasing unconditional lower bounds
+\begin{align*}
+\overline{C}_1 &> 3.141639 \quad (K = 10), &
+\overline{C}_1 &> 3.141920 \quad (K = 50), \\
+\overline{C}_1 &> 3.142280 \quad (K = 200), &
+\overline{C}_1 &> 3.142480 \quad (K = 500).
+\end{align*}
+In particular, $\overline{C}_1 - \pi > 8.87346 \times 10^{-4} > 52{,}780 \times 1.681 \times 10^{-8}$.
+\end{theorem}
+
+\begin{theorem}[Continuum Schur Complement Lower Bound on $\overline{C}(\frac{1}{2})$]\label{thm:yangjit-lb}
+For every integer $K \ge 1$ and positive reals $A, B$ satisfying $KA < 1 - B$ and $B \in (0, 1)$, let $D, G \in \mathbb{R}^{K \times K}$ be the real symmetric matrices with entries
+\begin{equation}\label{eq:thm3-DG}
+D_{kj} = \begin{cases}
+\frac{A^2}{3}, & k = j, \\
+\frac{A^2}{\sin^2(\pi (k-j) A)}, & k \ne j,
+\end{cases}
+\qquad
+G_{kj} = A^3 \int_{1-B}^{1} \frac{du}{\sin^2(\pi(u - kA))\,\sin^2(\pi(u - jA))}.
+\end{equation}
+If $\lambda > \frac{1}{3}$ and $\tau \in \mathbb{R}^K \setminus \{0\}$ satisfy
+\begin{equation}\label{eq:thm3-schur}
+\frac{\tau^\top \bigl(D + \frac{1}{4(\lambda - 1/3)} G\bigr) \tau}{\tau^\top \tau} > \lambda,
+\end{equation}
+then $\overline{C}(\frac{1}{2}) > \lambda \pi^2$. Specializing to $K = 5$, $A = \frac{139}{1000}$, $B = \frac{83}{500}$, and the exact integer palindrome $\tau = (100000, 178539, 206972, 178539, 100000)^\top$ yields
+\begin{equation}\label{eq:thm3-num}
+\frac{\overline{C}(\frac{1}{2})}{\pi^2} > \frac{350564}{1000000} = 0.350564,
+\qquad
+\overline{C}\!\left(\tfrac{1}{2}\right) > 3.459927,
+\qquad
+\sqrt{\frac{\pi^2}{3} + 2\overline{C}\!\left(\tfrac{1}{2}\right)} > 3.195265.
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Exact 1D Phase-Transition Extremizers of the Split Kernel]\label{thm:phase}
+For any splitting parameter $\gamma \in \mathbb{Q}$ and integer $k \ge 0$, consider the one-dimensional limiting configuration consisting of $k$ unit-spaced atoms at $1, 2, \dots, k$ followed by a continuum of infinitesimal spacings on $[k+1, \infty)$, whose split-kernel energy is
+\begin{equation}\label{eq:sgamma-def}
+S_\gamma(k) := (1 - \gamma)\sum_{j=1}^{k} \frac{1}{j^2} + \frac{1}{k+1}.
+\end{equation}
+Then for every integer $k \ge 1$ and every $\gamma \in \mathbb{Q}$, the exact difference identity
+\begin{equation}\label{eq:sgamma-diff}
+S_\gamma(k) - S_\gamma(k-1) = \frac{1 - \gamma(k+1)}{k^2(k+1)}
+\end{equation}
+holds unconditionally. Consequently, $S_\gamma$ undergoes exact rational phase transitions at $\gamma_k = \frac{1}{k+1}$ ($k \ge 1$), attains its global maximum over $\mathbb{Z}_{\ge 0}$ at $k^*(\gamma) = \lfloor \gamma^{-1} \rfloor - 1$ for every $\gamma \in (0, 1] \setminus \{\frac{1}{m}\}$, and at $\gamma = \frac{29}{100}$ has unique global maximizer $k^* = 2$ with exact rational value $S_{29/100}(2) = \frac{293}{240}$. In particular, any off-diagonal bound of the form $(A_\gamma A_\gamma^\top)_{\ell m} \le c_K K_{\ell m} + c_R(M_{\ell m} - K_{\ell m})$ at $\gamma = \frac{29}{100}$ necessarily satisfies $c_R \ge 4 S_{29/100}(2) = \frac{293}{60} \approx 4.88333$.
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_timeline_records.pdf}
+\caption{(a) 52-year progression of certified upper and lower bounds on $\overline{C}_1$, with the shaded interval $(3.142480, 4.069)$ showing the remaining open range. (b) Strict improvement across Yangjit's parametric family $\overline{C}(\alpha)$ on $[\frac{1}{2}, \frac{3}{2}] \setminus \{1\}$ (Corollary~\ref{cor:yangjit-alpha}) together with our improved lower bound at $\alpha = \frac{1}{2}, \frac{3}{2}$ (Theorem~\ref{thm:yangjit-lb}).}
+\label{fig:timeline}
+\end{figure}
+
+\begin{remark}[Scope and Remaining Open Gaps]
+Theorems~\ref{thm:upper}, \ref{thm:mellin}, and~\ref{thm:yangjit-lb} narrow the admissible intervals to $\overline{C}_1 \in (3.142480, 4.069)$ and $\overline{C}(\frac{1}{2}) \in (3.459927, 6.632)$. Determining the exact values of $\overline{C}_1$ and $\overline{C}(\frac{1}{2})$ remains an open problem. All numerical steps in Theorems~\ref{thm:upper} through~\ref{thm:yangjit-lb} are executed via rigorous interval arithmetic in FLINT-Arb with zero floating-point literals, and every universal algebraic reduction and rational comparison is formally checked in Lean~4.36.0.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:upper} and Corollary~\ref{cor:yangjit-alpha}}
+
+Fix $N \ge 2$, a strictly increasing sequence $(\lambda_k)_{k \in \mathbb{Z}}$ with spacings $\delta_k$ given by~\eqref{eq:delta-def}, and a unit vector $t = (t_1, \dots, t_N)^\top \in \mathbb{R}_{\ge 0}^N$ with $\sum_{n=1}^N t_n^2 = 1$. Define the real symmetric $N \times N$ matrices $M$ and $K$ with zero diagonal and off-diagonal entries ($m \ne n$)
+\begin{equation}\label{eq:MK-def}
+M_{mn} := \frac{\delta_m^{1/2}\delta_n^{1/2}(\delta_m + \delta_n)}{2(\lambda_m - \lambda_n)^2},
+\qquad
+K_{mn} := \frac{\delta_m \delta_n}{(\lambda_m - \lambda_n)^2}.
+\end{equation}
+Symmetrizing~\eqref{eq:yangjit-family} at $\alpha = \frac{1}{2}$ yields the quadratic forms
+\[
+U := \langle t, M t \rangle = \sum_{m \ne n} \frac{\delta_m^{3/2} \delta_n^{1/2}}{(\lambda_m - \lambda_n)^2} t_m t_n,
+\qquad
+K_t := \langle t, K t \rangle = \sum_{m \ne n} \frac{\delta_m \delta_n}{(\lambda_m - \lambda_n)^2} t_m t_n.
+\]
+By the Preissmann-Shan spacing lemma~\cite[Lemme~1]{Preissmann1984} (see also~\cite[Lemma~2.2]{Yangjit2023}),
+\begin{equation}\label{eq:ps-lemma}
+\sum_{\substack{n \in \mathbb{Z} \\ n \ne m}} \frac{\delta_n}{(\lambda_n - \lambda_m)^2} \le \frac{\pi^2}{3\delta_m} \qquad (\forall m \in \mathbb{Z}),
+\end{equation}
+which immediately implies that the row sums of the symmetric nonnegative matrix $K$ are bounded by $\pi^2/3$, hence $0 \le K_t \le \frac{\pi^2}{3}$. Moreover, by the AM-GM inequality, $M_{mn} - K_{mn} = \frac{\delta_m^{1/2}\delta_n^{1/2}(\sqrt{\delta_m} - \sqrt{\delta_n})^2}{2(\lambda_m - \lambda_n)^2} \ge 0$ entrywise, so $U \ge K_t$.
+
+\subsection{Exact Symmetric Kernel Splitting}
+
+Preissmann's 1984 argument applied Cauchy-Schwarz directly to $U - K_t = \langle t, (M - K) t \rangle$ after peeling a fixed weight $1$ of $K$. This discards too much mass when $\delta_n \approx \delta_m$, because $M_{mn} - K_{mn}$ vanishes identically on the diagonal $\delta_n = \delta_m$. Our key structural device is to subtract a smaller rational fraction $\gamma K$ ($\gamma = \frac{29}{100}$) and split $M - \gamma K$ asymmetrically via a continuous, monotone piecewise-quadratic weight.
+
+\begin{lemma}[Exact Kernel-Splitting Identity]\label{lem:splitting}
+For any $\gamma \in [0, 1]$, define $w_\gamma : (0, \infty) \to \mathbb{R}$ by
+\begin{equation}\label{eq:wgamma-def}
+w_\gamma(x) := \begin{cases}
+1 - 2\gamma\sqrt{x} + \gamma x, & 0 < x \le 1, \\
+1 - \gamma, & x \ge 1,
+\end{cases}
+\end{equation}
+and define the $N \times N$ matrix $A_\gamma$ with zero diagonal and off-diagonal entries
+\begin{equation}\label{eq:Agamma-def}
+(A_\gamma)_{mn} := \frac{\delta_m^{3/2} \delta_n^{1/2}}{(\lambda_m - \lambda_n)^2}\, w_\gamma\!\left(\frac{\delta_n}{\delta_m}\right) \qquad (m \ne n).
+\end{equation}
+Then:
+\begin{enumerate}
+\item[(i)] For every $x > 0$, $w_\gamma(x) + x\,w_\gamma(1/x) = 1 + x - 2\gamma\sqrt{x}$.
+\item[(ii)] Identically as $N \times N$ matrices, $\frac{1}{2}(A_\gamma + A_\gamma^\top) = M - \gamma K$.
+\item[(iii)] $w_\gamma$ is continuous, nonincreasing on $(0, \infty)$, and satisfies $1 - \gamma \le w_\gamma(x) \le 1$.
+\item[(iv)] For $\gamma = \frac{29}{100}$ and every $s \ge 0$, the function $g_s(d) := d\,w_\gamma(d)\,w_\gamma(sd)$ is strictly increasing on $[0, \infty)$ and satisfies $0 < g_s'(d) \le w_\gamma(d) w_\gamma(sd) \le 1$ for all $d > 0$ ($d \notin \{1, s^{-1}\}$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), if $0 < x \le 1$ then $1/x \ge 1$, so $w_\gamma(x) + x w_\gamma(1/x) = (1 - 2\gamma\sqrt{x} + \gamma x) + x(1 - \gamma) = 1 + x - 2\gamma\sqrt{x}$; if $x > 1$, replacing $x$ by $1/x$ yields the same identity. Multiplying (i) at $x = \delta_n/\delta_m$ by $\frac{\delta_m^{3/2}\delta_n^{1/2}}{2(\lambda_m - \lambda_n)^2}$ gives
+\[
+\frac{1}{2}\bigl((A_\gamma)_{mn} + (A_\gamma)_{nm}\bigr) = \frac{\delta_m^{1/2}\delta_n^{1/2}(\delta_m + \delta_n - 2\gamma\sqrt{\delta_m \delta_n})}{2(\lambda_m - \lambda_n)^2} = M_{mn} - \gamma K_{mn},
+\]
+proving (ii). For (iii), $w_\gamma(1^-) = 1 - \gamma = w_\gamma(1^+)$, $w_\gamma'(x) = \gamma(1 - x^{-1/2}) \le 0$ on $(0, 1)$, and $w_\gamma(x) - (1 - \gamma) = \gamma(1 - \sqrt{x})^2 \ge 0$, while $1 - w_\gamma(x) = \gamma\sqrt{x}(2 - \sqrt{x}) \ge 0$ on $(0, 1]$. For (iv), on $(0, 1)$ we have
+\[
+\frac{x w_\gamma'(x)}{w_\gamma(x)} = \frac{-\gamma\sqrt{x}(1 - \sqrt{x})}{w_\gamma(x)} \in \left[-\frac{\gamma}{4(1-\gamma)},\; 0\right],
+\]
+since $\sqrt{x}(1-\sqrt{x}) \le \frac{1}{4}$ and $w_\gamma(x) \ge 1 - \gamma$, while $x w_\gamma'(x) = 0$ on $(1, \infty)$. Differentiating $g_s(d) = d\,w_\gamma(d)\,w_\gamma(sd)$ therefore gives
+\[
+g_s'(d) = w_\gamma(d) w_\gamma(sd)\left(1 + \frac{d w_\gamma'(d)}{w_\gamma(d)} + \frac{sd w_\gamma'(sd)}{w_\gamma(sd)}\right).
+\]
+At $\gamma = \frac{29}{100}$, the bracket lies in $\bigl[1 - \frac{2\gamma}{4(1-\gamma)}, 1\bigr] = \bigl[\frac{113}{142}, 1\bigr] \subset (0, 1]$, proving both strict monotonicity and $g_s'(d) \le w_\gamma(d) w_\gamma(sd) \le 1$.
+\end{proof}
+
+Items (i), (ii), (iii), and the entrywise nonnegativity $M - K \ge 0$ are formalized universally over $\mathbb{Q}$ in Lean~4.36.0 (\texttt{kernel\_splitting\_universal}, \texttt{matrix\_symmetrization\_universal}, \texttt{weight\_bounds\_universal}, \texttt{M\_minus\_K\_nonneg\_universal}).
+
+\subsection{Cauchy-Schwarz Quadratic Reduction}
+
+By Lemma~\ref{lem:splitting}(ii) and Cauchy-Schwarz on the unit vector $t \in \mathbb{R}_{\ge 0}^N$,
+\begin{equation}\label{eq:cs-step}
+(U - \gamma K_t)^2 = \langle t, A_\gamma^\top t \rangle^2 \le \|t\|_2^2\, \|A_\gamma^\top t\|_2^2 = \langle t, A_\gamma A_\gamma^\top t \rangle.
+\end{equation}
+Suppose we establish universal entrywise bounds of the form
+\begin{align}
+(A_\gamma A_\gamma^\top)_{mm} &\le c_0 \qquad (\forall m), \label{eq:diag-req} \\
+(A_\gamma A_\gamma^\top)_{\ell m} &\le c_K K_{\ell m} + c_R (M_{\ell m} - K_{\ell m}) \qquad (\forall \ell \ne m), \label{eq:off-req}
+\end{align}
+for explicit rational constants $c_0, c_K, c_R > 0$. Since $t_m \ge 0$ and $\sum t_m^2 = 1$, substituting~\eqref{eq:diag-req} and~\eqref{eq:off-req} into~\eqref{eq:cs-step} yields the scalar quadratic inequality
+\begin{equation}\label{eq:quad-ineq}
+(U - \gamma K_t)^2 \le c_0 + c_K K_t + c_R(U - K_t)
+\end{equation}
+with $0 \le K_t \le \frac{\pi^2}{3} < \frac{3290}{1000}$.
+
+\begin{lemma}[Diagonal Bound (Lemma~A)]\label{lem:diag}
+At $\gamma = \frac{29}{100}$, every strictly increasing sequence $(\lambda_k)_{k \in \mathbb{Z}}$ satisfies~\eqref{eq:diag-req} with $c_0 = \frac{1105}{1000} = 1.105$.
+\end{lemma}
+
+\begin{lemma}[Off-Diagonal Bound (Lemma~B)]\label{lem:offdiag}
+At $\gamma = \frac{29}{100}$, every strictly increasing sequence $(\lambda_k)_{k \in \mathbb{Z}}$ satisfies~\eqref{eq:off-req} with $c_K = \frac{418}{100} = 4.18$ and $c_R = \frac{520}{100} = 5.20$.
+\end{lemma}
+
+Before proving Lemmas~\ref{lem:diag} and~\ref{lem:offdiag}, we deduce Theorem~\ref{thm:upper} and Corollary~\ref{cor:yangjit-alpha} from them.
+
+\begin{proof}[Proof of Theorem~\ref{thm:upper} assuming Lemmas~\ref{lem:diag} and~\ref{lem:offdiag}]
+Rewriting~\eqref{eq:quad-ineq} as $U^2 - (2\gamma K_t + c_R) U - \bigl(c_0 + (c_K - c_R) K_t - \gamma^2 K_t^2\bigr) \le 0$ and taking the larger root gives
+\[
+U \le \frac{1}{2}\left(2\gamma K_t + c_R + \sqrt{c_R^2 + 4 c_0 + 4(\gamma c_R + c_K - c_R) K_t}\right).
+\]
+At $\gamma = \frac{29}{100}$, $c_0 = \frac{1105}{1000}$, $c_K = \frac{4180}{1000}$, and $c_R = \frac{5200}{1000}$, we have $\gamma c_R + c_K - c_R = \frac{488}{1000} > 0$, so the right-hand side is strictly increasing in $K_t \in [0, \frac{\pi^2}{3}]$. Evaluating at $K_t = \frac{\pi^2}{3}$ gives $U \le 6.6314723\dots < \frac{6632}{1000}$ (formally proved for all $K_t \le \frac{3290}{1000}$ in Lean~4.36.0 theorem \texttt{quadratic\_reduction\_universal} and certified in FLINT-Arb over 256 subintervals of $[0, \frac{\pi^2}{3}]$). Taking the supremum over $N, (\lambda_k), t$ proves $\overline{C}(\frac{1}{2}) < 6.632$. Substituting into~\eqref{eq:c1-c12} gives
+\[
+\overline{C}_1 \le \sqrt{\frac{\pi^2}{3} + 2\cdot\frac{6632}{1000}} < 4.06865 < \frac{4069}{1000},
+\]
+which strictly beats Preissmann's bounds $6.893738$ and $4.132474$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:yangjit-alpha}]
+By Yangjit~\cite[Theorems~1.3 and~1.4]{Yangjit2023}, $\overline{C}(1) = \frac{\pi^2}{3}$, $\overline{C}(\alpha) = \overline{C}(2 - \alpha)$, and $\overline{C}(\theta\alpha_1 + (1-\theta)\alpha_2) \le \overline{C}(\alpha_1)^\theta \overline{C}(\alpha_2)^{1-\theta}$. For $\alpha \in [\frac{1}{2}, 1)$, setting $\theta = 2 - 2\alpha = t(\alpha) \in (0, 1]$ expresses $\alpha = \theta \cdot \frac{1}{2} + (1 - \theta)\cdot 1$, yielding~\eqref{eq:cor-alpha} immediately from Theorem~\ref{thm:upper}; symmetry $\overline{C}(\alpha) = \overline{C}(2-\alpha)$ covers $\alpha \in (1, \frac{3}{2}]$.
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{lem:diag} (Diagonal Bound)}
+
+\begin{proof}
+By translation and scaling invariance of $(A_\gamma A_\gamma^\top)_{mm}$, normalize $\lambda_m = 0$ and $\delta_m = 1$. Then
+\[
+(A_\gamma A_\gamma^\top)_{mm} = \sum_{n \ne m} \frac{\delta_n\, w_\gamma(\delta_n)^2}{\lambda_n^4}
+= \sum_{\lambda_n > 0} \frac{\delta_n\, w_\gamma(\delta_n)^2}{\lambda_n^4} + \sum_{\lambda_n < 0} \frac{\delta_n\, w_\gamma(\delta_n)^2}{(-\lambda_n)^4}.
+\]
+By symmetry it suffices to prove that the one-sided sum $S_+ := \sum_{n \ge 1} \frac{d_n\, w_\gamma(d_n)^2}{x_n^4}$ satisfies $S_+ < \frac{c_0}{2} = \frac{1105}{2000} = 0.5525$, where $0 < x_1 < x_2 < \dots$ are the points to the right of $0$ with spacings $d_n > 0$. By definition of $\delta_k$, the spacings satisfy the packing inequalities
+\begin{equation}\label{eq:packing}
+x_1 \ge \max(1, d_1), \qquad x_{n} - x_{n-1} \ge \max(d_{n-1}, d_n) \quad (n \ge 2).
+\end{equation}
+Consequently, the centered intervals $J_n := [x_n - \frac{1}{2}d_n, x_n + \frac{1}{2}d_n]$ ($n \ge 1$) are pairwise disjoint, because $(x_n - \frac{1}{2}d_n) - (x_{n-1} + \frac{1}{2}d_{n-1}) = (x_n - x_{n-1}) - \frac{1}{2}(d_n + d_{n-1}) \ge 0$.
+
+We peel the three closest neighbors $x_1, x_2, x_3$ explicitly (padding with $d_n = 0$ if fewer than three points exist). For every $n \ge 4$, $J_n \subset [x_3 + \frac{1}{2}d_3, \infty)$. Since $t \mapsto t^{-4}$ is strictly convex on $(0, \infty)$ and $w_\gamma(d_n) \le 1$, Jensen's inequality on $J_n$ yields
+\[
+\frac{d_n\, w_\gamma(d_n)^2}{x_n^4} \le \frac{d_n}{x_n^4} \le \int_{J_n} \frac{dt}{t^4}.
+\]
+Summing over all $n \ge 4$ and using pairwise disjointness of $\{J_n\}_{n \ge 4}$ gives the exact integral tail bound
+\[
+\sum_{n \ge 4} \frac{d_n\, w_\gamma(d_n)^2}{x_n^4} \le \int_{x_3 + d_3/2}^{\infty} \frac{dt}{t^4} = \frac{1}{3(x_3 + \frac{1}{2}d_3)^3}.
+\]
+Defining the recursive lower bounds $X_1 := \max(1, d_1)$, $X_2 := X_1 + \max(d_1, d_2)$, and $X_3 := X_2 + \max(d_2, d_3)$, we have $x_j \ge X_j$ ($j = 1, 2, 3$), whence
+\begin{equation}\label{eq:lemmaA-3peel}
+S_+ \le \Phi_A(d_1, d_2, d_3) := \frac{d_1 w_\gamma(d_1)^2}{X_1^4} + \frac{d_2 w_\gamma(d_2)^2}{X_2^4} + \frac{d_3 w_\gamma(d_3)^2}{X_3^4} + \frac{1}{3(X_3 + \frac{1}{2}d_3)^3}.
+\end{equation}
+We first eliminate large spacings $d_j > 4$ by exact rational arithmetic (verified in Lean~4.36.0 theorem \texttt{lemma\_A\_tail\_certificates}):
+\begin{itemize}
+\item If $d_1 > 4$: then $X_1 = d_1 > 4$, $X_2 \ge 2d_1 > 8$, $X_3 \ge 2d_1 + d_2 > 8$, and $d_j w_\gamma(d_j)^2 / X_j^4 \le X_j^{-3}$, so
+$\Phi_A < \frac{1}{4^3} + \frac{1}{8^3} + \frac{1}{8^3} + \frac{1}{3\cdot 8^3} = \frac{1}{64} + \frac{1}{512} + \frac{1}{512} + \frac{1}{1536} < \frac{1105}{2000}$.
+\item If $d_1 \le 4$ and $d_2 > 4$: a 1D FLINT-Arb sweep certifies $\frac{d_1 w_\gamma(d_1)^2}{X_1^4} < \frac{5042}{10000}$ on $d_1 \in [0, 4]$, while $X_2 \ge 1 + d_2 > 5$ and $X_3 \ge 1 + 2d_2 > 9$, giving $\Phi_A < \frac{5042}{10000} + \frac{4}{625} + \frac{1}{729} + \frac{1}{2187} < \frac{1105}{2000}$ (using $d_2 / (1+d_2)^4 \le 4/5^4$ for $d_2 > 4$).
+\item If $d_1, d_2 \le 4$ and $d_3 > 4$: a 2D FLINT-Arb sweep certifies the first two terms are $< \frac{5400}{10000}$ on $[0, 4]^2$, while $X_3 \ge 1 + d_3 > 5$ and $X_3 + \frac{1}{2}d_3 \ge 1 + \frac{3}{2}d_3 > 7$, giving $\Phi_A < \frac{5400}{10000} + \frac{1}{125} + \frac{1}{1029} < \frac{1105}{2000}$.
+\end{itemize}
+Finally, on the compact cube $[0, 4]^3$, adaptive FLINT-Arb branch-and-bound in the zero-float script \texttt{verify\_zero\_float.py} certifies $\Phi_A(d_1, d_2, d_3) < \frac{1105}{2000}$ across 38,097 boxes (1.15~seconds), completing the proof of Lemma~\ref{lem:diag}.
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{lem:offdiag} (Off-Diagonal Bound)}
+
+\begin{proof}
+Fix distinct indices $\ell \ne m$. By reflection, translation, and scaling invariance, assume without loss of generality that $\lambda_\ell = 0$, $\lambda_m = L > 0$, $\delta_\ell = 1$, and $\delta_m = \rho \ge 1$ (swapping $\ell, m$ if $\delta_\ell > \delta_m$). Since $\lambda_m - \lambda_\ell \ge \max(\delta_\ell, \delta_m) = \rho$, we have $1 \le \rho \le L < \infty$. Introduce the compact parameters
+\[
+s := \frac{1}{\rho} \in (0, 1], \qquad r := \sqrt{s} \in (0, 1], \qquad \tau := \frac{\rho}{L} \in (0, 1], \qquad \alpha := \frac{1}{L} = s\tau \in (0, 1].
+\]
+Dividing $(A_\gamma A_\gamma^\top)_{\ell m}$ by $M_{\ell m} = \frac{\sqrt{\rho}(1 + \rho)}{2 L^2}$ yields the dimensionless ratio
+\begin{equation}\label{eq:R-ratio}
+R(s, \tau) := \frac{(A_\gamma A_\gamma^\top)_{\ell m}}{M_{\ell m}}
+= \frac{2}{1 + s}\, L^2 \sum_{\lambda_n \notin \{0, L\}} \frac{\delta_n\, w_\gamma(\delta_n)\, w_\gamma(s\delta_n)}{\lambda_n^2 (L - \lambda_n)^2}.
+\end{equation}
+On the other hand, $K_{\ell m} / M_{\ell m} = \frac{2\sqrt{\rho}}{1+\rho} = \frac{2r}{1+r^2} =: k(r^2)$, so the desired off-diagonal inequality~\eqref{eq:off-req} is equivalent to
+\begin{equation}\label{eq:lemmaB-goal}
+R(s, \tau) \le \mathcal{B}(r) := c_K k(r^2) + c_R\bigl(1 - k(r^2)\bigr) \qquad \forall (r, \tau) \in [0, 1]^2.
+\end{equation}
+Note that $\mathcal{B}(r)$ is strictly decreasing on $[0, 1]$ from $\mathcal{B}(0) = c_R = 5.20$ to $\mathcal{B}(1) = c_K = 4.18$.
+
+\paragraph{Step 1: Exterior-Interior Partition and Rescaling.}
+Partition the summation points $\lambda_n \notin \{0, L\}$ into four disjoint sets:
+\begin{itemize}
+\item $\mathcal{E}_A = \{\lambda_n < 0\}$ (exterior to $0$, normalized as $x_j = -\lambda_n \ge 1$, $d_j = \delta_n$),
+\item $\mathcal{I}_A = \{\lambda_n \in (0, L/2]\}$ (left interior half, normalized as $x_j = \lambda_n \in [1, \frac{1}{2\alpha}]$, $d_j = \delta_n$),
+\item $\mathcal{I}_B = \{\lambda_n \in (L/2, L)\}$ (right interior half, normalized in units of $\rho$ as $y_j = (L - \lambda_n)/\rho \in [1, \frac{1}{2\tau})$, $e_j = \delta_n/\rho$),
+\item $\mathcal{E}_B = \{\lambda_n > L\}$ (exterior to $L$, normalized in units of $\rho$ as $y_j = (\lambda_n - L)/\rho \ge 1$, $e_j = \delta_n/\rho$).
+\end{itemize}
+Because $w_\gamma(\rho e) \le w_\gamma(e)$ (as $\rho \ge 1$ and $w_\gamma$ is nonincreasing), rescaling $\mathcal{I}_B$ and $\mathcal{E}_B$ by $\rho$ pulls out a factor $s = 1/\rho$ and gives
+\begin{equation}\label{eq:R-split}
+R(s, \tau) \le \frac{2}{1 + s}\bigl(\mathrm{Out}_A + \mathrm{In}_A\bigr) + \frac{2s}{1 + s}\bigl(\mathrm{Out}_B + \mathrm{In}_B\bigr),
+\end{equation}
+where on Side~A (with parameter $a = \alpha = s\tau$ and weight scale $s_A = s$) and Side~B (with parameter $a = \tau$ and weight scale $s_B = 1$), the exterior and interior sums have the unified forms
+\[
+\mathrm{Out}(a, s_0) = \sum_{j \ge 1} g_{s_0}(d_j)\, f_{\mathrm{out}}(x_j; a),
+\qquad
+\mathrm{In}(a, s_0) = \sum_{j = 1}^{m_{\mathrm{side}}} g_{s_0}(d_j)\, f_{\mathrm{in}}(x_j; a),
+\]
+with $f_{\mathrm{out}}(t; a) := \frac{1}{t^2(1 + a t)^2}$ and $f_{\mathrm{in}}(t; a) := \frac{1}{t^2(1 - a t)^2}$, subject to the packing constraints~\eqref{eq:packing} and $x_j \le \frac{1}{2a}$ for all interior points. Crucially, both $f_{\mathrm{out}}(\cdot; a)$ on $(0, \infty)$ and $f_{\mathrm{in}}(\cdot; a)$ on $(0, \frac{1}{2a}]$ are strictly positive, strictly decreasing, and strictly convex.
+
+\paragraph{Step 2: 3-Neighbor Peeling, Analytic Reduction $d_3^* = d_2$, and Large-Spacing Elimination.}
+On $\mathrm{Out}(a, s_0)$, peeling the three closest exterior points and applying Jensen's inequality on the pairwise disjoint centered intervals $[x_j - \frac{1}{2}d_j, x_j + \frac{1}{2}d_j] \subset [x_3 + \frac{1}{2}d_3, \infty)$ yields
+\[
+\mathrm{Out}(a, s_0) \le \sum_{j=1}^3 g_{s_0}(d_j) f_{\mathrm{out}}(X_j; a) + I_{\mathrm{out}}\!\left(X_3 + \tfrac{1}{2}d_3,\, a\right),
+\]
+where $I_{\mathrm{out}}(u, a) := \int_u^\infty f_{\mathrm{out}}(t; a)\,dt = \frac{1}{u}\bigl(1 + \frac{au}{1+au} - 2au \ln(1 + \frac{1}{au})\bigr)$ for $a > 0$ and $I_{\mathrm{out}}(u, 0) = \frac{1}{u}$. Whenever $d_j > 1$, replacing $d_j$ by $u > 1$ fixes $w_\gamma(u) = 1 - \gamma$ and differentiates to $\psi'(u) = (1-\gamma) w_\gamma(s_0 u) f_{\mathrm{out}}(u; a) + (1-\gamma) u [w_\gamma(s_0 u) f_{\mathrm{out}}(u; a)]' < 0$ (as $w_\gamma(s_0 u)$ is nonincreasing and $u f_{\mathrm{out}}(u; a)$ is decreasing), reducing $\mathrm{Out}$ to $(d_1, d_2, d_3) \in [0, 1]^3$.
+
+On $\mathrm{In}(a, s_0)$, we distinguish the total number $m = |\mathcal{I}_A| + |\mathcal{I}_B|$ of interior points in $(0, L)$:
+\begin{itemize}
+\item \emph{Case $m = 0$ (automatic when $L < 1 + \rho$, i.e., $\tau(1 + s) > 1$):} $\mathrm{In}_A = \mathrm{In}_B = 0$.
+\item \emph{Case $m = 1$:} at most one side has a single interior point, while the opposite side has $\mathrm{In} = 0$. On the active side, a single point $x_1 \in [\max(1, d_1), \frac{1}{2a}]$ contributes $g_{s_0}(d_1) f_{\mathrm{in}}(x_1; a)$. For $d_1 \le 1$, Lemma~\ref{lem:splitting}(iv) gives $g_{s_0}(d_1) \le (1-\gamma)w_\gamma(s_0)$, so the contribution is at most $(1-\gamma)w_\gamma(s_0)(1 - a)^{-2}$. For $d_1 > 1$, $x_1 \ge d_1$, and $d_1 \mapsto d_1^{-1}(1 - a d_1)^{-2}$ is convex on $[1, \frac{1}{2a}]$, attaining its maximum at an endpoint $1$ or $\frac{1}{2a}$: at most $(1-\gamma)w_\gamma(s_0) \max\bigl((1-a)^{-2},\, 8a\bigr)$.
+\item \emph{Case $m \ge 2$:} let $0 < \xi_1 < \dots < \xi_m < L$ be all interior points. Packing gives $\xi_1 \ge 1$, $\xi_m - \xi_1 \ge \max(\delta(\xi_1), \delta(\xi_m))$, and $L - \xi_m \ge \rho$. Summing yields the exact global spacing cap
+\begin{equation}\label{eq:dcap}
+\begin{aligned}
+\delta(\xi_1) &\le L - 1 - \rho \qquad &&\bigl(\text{Side A: } d_1 \le \tfrac{1}{\alpha} - 1 - \tfrac{1}{s}\bigr), \\
+\frac{\delta(\xi_m)}{\rho} &\le \frac{L - 1 - \rho}{\rho} \qquad &&\bigl(\text{Side B: } e_1 \le \tfrac{1}{\tau} - 1 - s\bigr).
+\end{aligned}
+\end{equation}
+On each half with $m_{\mathrm{side}} \in \{1, 2\}$ points, we bound $T_1 + T_2$ directly on $[0, \min(2, d_{\mathrm{cap}})] \times [0, 2]$ (handling $d_j > 2$ analytically via endpoint convexity of $d_j^{-1}(1 - a d_j)^{-2}$).
+\end{itemize}
+When a half has $m_{\mathrm{side}} \ge 3$ points, we peel $x_1, x_2, x_3$ and cover every remaining point $n \ge 4$ by its left-shifted interval $[x_n - d_n, x_n]$. By~\eqref{eq:packing}, $x_n - d_n \ge x_{n-1}$, so $\{[x_n - d_n, x_n]\}_{n \ge 4}$ are pairwise disjoint subsets of $[x_3, \frac{1}{2a}]$ with \emph{zero spillover across the midpoint $L/2$}. Since $f_{\mathrm{in}}(\cdot; a)$ is decreasing on $(0, \frac{1}{2a}]$ and $w_\gamma \le 1$,
+\[
+\sum_{n=4}^{m_{\mathrm{side}}} g_{s_0}(d_n) f_{\mathrm{in}}(x_n; a) \le \sum_{n=4}^{m_{\mathrm{side}}} \int_{x_n - d_n}^{x_n} f_{\mathrm{in}}(t; a)\, dt \le \int_{X_3}^{1/(2a)} f_{\mathrm{in}}(t; a)\, dt =: I_{\mathrm{in}}(X_3, a),
+\]
+where $I_{\mathrm{in}}(v, a) = \frac{1}{v}\bigl(1 - \frac{av}{1-av} + 2av \ln(\frac{1}{av} - 1)\bigr)$ for $0 < av < \frac{1}{2}$, $I_{\mathrm{in}}(v, 0) = \frac{1}{v}$, and $I_{\mathrm{in}}(v, a) = 0$ for $av \ge \frac{1}{2}$. (The discrete algebraic analogue of this monotone disjoint-interval telescoping bound for arbitrary finite chains is formalized universally in Lean~4.36.0 as \texttt{monotone\_telescoping\_\allowbreak universal}.)
+
+We now eliminate the third spacing $d_3$ \emph{analytically}: for any fixed $(d_1, d_2)$ and feasible $d_3 \ge 0$, consider
+\[
+H_3(d_3) := g_{s_0}(d_3) f_{\mathrm{in}}\bigl(X_2 + \max(d_2, d_3); a\bigr) + I_{\mathrm{in}}\bigl(X_2 + \max(d_2, d_3), a\bigr).
+\]
+For $0 \le d_3 \le d_2$, $X_3 = X_2 + d_2$ is constant while $g_{s_0}(d_3)$ is strictly increasing by Lemma~\ref{lem:splitting}(iv), so $H_3(d_3) \le H_3(d_2)$. For $d_3 \ge d_2$ (with $X_3 = X_2 + d_3 < \frac{1}{2a}$), differentiating using $\partial_u I_{\mathrm{in}}(u, a) = -f_{\mathrm{in}}(u; a)$ gives
+\[
+H_3'(d_3) = \underbrace{\bigl(g_{s_0}'(d_3) - 1\bigr)}_{\le 0} f_{\mathrm{in}}(X_3; a) + g_{s_0}(d_3) \underbrace{f_{\mathrm{in}}'(X_3; a)}_{< 0} < 0,
+\]
+where $g_{s_0}'(d_3) \le 1$ by Lemma~\ref{lem:splitting}(iv). Therefore $\max_{d_3 \ge 0} H_3(d_3) = H_3(d_2)$ identically! This collapses the 3D maximization for $m_{\mathrm{side}} \ge 3$ to a 2D problem over $(d_1, d_2) \in [0, \min(2, d_{\mathrm{cap}})] \times [0, 2]$ (with $d_1 > 2$ or $d_2 > 2$ eliminated by the exact same derivative inequality).
+
+\paragraph{Step 3: Exact Log-Linear Renormalization and 1D Decoupling.}
+Near $a = 0$, $I_{\mathrm{out}}(u, a)$ has singular slope $-2\ln(1/a)$ while $I_{\mathrm{in}}(v, a)$ has the exact opposite singular slope $+2\ln(1/a)$. Defining the renormalized tails
+\begin{align*}
+\widehat{I}_{\mathrm{out}}(u, a) &:= I_{\mathrm{out}}(u, a) + 2a\ln(1/a) - 3a = \frac{1}{u} + \frac{a}{1+au} - 2a\ln\!\left(a + \frac{1}{u}\right) - 3a, \\
+\widehat{I}_{\mathrm{in}}(v, a) &:= I_{\mathrm{in}}(v, a) - 2a\ln(1/a) + 3a = \frac{1}{v} - \frac{a}{1-av} + 2a\ln\!\left(\frac{1}{v} - a\right) + 3a \quad (av \le \tfrac{1}{2}),
+\end{align*}
+the counterterms $\pm(2a\ln(1/a) - 3a)$ cancel \emph{identically} in $\mathrm{Out} + \mathrm{In}$. Moreover, both $\widehat{I}_{\mathrm{out}}$ and $\widehat{I}_{\mathrm{in}}$ are $C^\infty$ up to $a = 0$, strictly decreasing in $u, v \ge 1$, and strictly concave in $a$:
+\begin{align*}
+\frac{\partial^2 \widehat{I}_{\mathrm{out}}}{\partial a^2} &= -\frac{2u}{(1+au)^3} - \frac{2}{a+1/u} - \frac{2/u}{(a+1/u)^2} < 0, \\
+\frac{\partial^2 \widehat{I}_{\mathrm{in}}}{\partial a^2} &= -\frac{2v}{(1-av)^3} - \frac{2}{1/v-a} - \frac{2/v}{(1/v-a)^2} < 0.
+\end{align*}
+Hence on any interval $a \in [a_0, a_1]$, each renormalized tail is bounded above without wrapping loss by its endpoint values or its midpoint tangent line.
+
+Finally, observe that~\eqref{eq:R-split} and~\eqref{eq:dcap} \emph{decouple completely into two independent 1D problems} on any slice $r \in [r_0, r_1]$ ($s = r^2 \in [s_0, s_1]$):
+\begin{itemize}
+\item On Side~B, $s_B = 1$, $\tau \in [0, \frac{1}{2}]$ (since $\mathcal{I}_B = \emptyset$ when $\tau > \frac{1}{2}$), and $e_1 \le \frac{1}{\tau} - 1 - s_0$. Thus $\mathrm{Out}_B + \mathrm{In}_B \le U_B(r_0)$ depends only on $r_0$ and is certified once via a 1D sweep over $\tau \in [0, \frac{1}{2}]$ across seven monotone thresholds $r_0 \in \{0, \frac{1}{8}, \frac{1}{4}, \frac{5}{16}, \frac{3}{8}, \frac{7}{16}, \frac{1}{2}\}$ (giving $U_B \in \{2.55, 2.53, 2.44, 2.36, 2.26, 2.16, 2.085\}$).
+\item On Side~A, $w_\gamma(s d) \le w_\gamma(s_0 d)$, $\alpha = s\tau \in [0, \min(\frac{1}{2}, \frac{s_1}{1+s_0})]$ whenever $m \ge 1$, and~\eqref{eq:dcap} yields $d_1 \le \frac{1}{\alpha} - 1 - \frac{1}{s_1}$. Hence~\eqref{eq:lemmaB-goal} holds on $[r_0, r_1] \times [0, 1]$ provided $\mathrm{Out}_A + \mathrm{In}_A < T_A(r_0, r_1) := \min_{s \in \{s_0, s_1\}} \bigl(\frac{1+s}{2}\mathcal{B}(r_1) - s\,U_B(r_0)\bigr)$ over the 1D interval $\alpha \in [0, \min(\frac{1}{2}, \frac{s_1}{1+s_0})]$, together with the analogous 1D check for $m = 1$.
+\end{itemize}
+Our zero-float FLINT-Arb script \texttt{verify\_zero\_float.py} certifies all seven Side~B regimes and covers $r \in [0, 1]$ completely in 46 1D $r$-slices, establishing Lemma~\ref{lem:offdiag} unconditionally (see Figure~\ref{fig:kernel}(a)).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig2_kernel_phase.pdf}
+\caption{(a) Certified Lemma~B upper envelope $\mathcal{B}(r) = 4.18\,k(r^2) + 5.20\,(1 - k(r^2))$ compared with the 1D extremizer family $R_{\mathrm{ext}}(r^2, 0)$ across $r = \sqrt{\delta_\ell / \delta_m} \in [0, 1]$. (b) Exact 1D phase transitions of $S_\gamma(k)$ (Theorem~\ref{thm:phase}) at $\gamma_k = \frac{1}{k+1}$, with unique global optimum $k^* = 2$ and $S_{29/100}(2) = \frac{293}{240}$ at $\gamma = \frac{29}{100}$.}
+\label{fig:kernel}
+\end{figure}
+
+\section{Proof of Theorem~\ref{thm:mellin} (Multi-Atom Mellin-Toeplitz Lower Bound)}
+
+\begin{proof}
+Fix an integer $K \ge 1$. Following and generalizing Rodgers's one-atom construction~\cite[Section~2]{Rodgers2026}, consider the finite point configuration $\lambda_{-K}, \dots, \lambda_{-1}, \lambda_0, \lambda_1, \dots, \lambda_M$ defined by
+\[
+\lambda_{-k} := -k \quad (1 \le k \le K), \qquad \lambda_j := j\varepsilon \quad (0 \le j \le M),
+\]
+with $\varepsilon \in (0, 1)$ and $M\varepsilon \to \infty$ as $\varepsilon \to 0^+$. The local spacings satisfy $\delta_{-k} = 1$ for every $1 \le k \le K$ and $\delta_j = \varepsilon$ for every $0 \le j \le M$. Substituting $w_m = z_m\sqrt{\delta_m}$ into~\eqref{eq:mv-weighted}, the inequality $|\langle u, H^{(M,\varepsilon)} u \rangle| \le \overline{C}_1 \|u\|_2^2$ holds for the Hermitian matrix $H^{(M,\varepsilon)}_{mn} = \frac{i\sqrt{\delta_m \delta_n}}{\lambda_m - \lambda_n}$ ($m \ne n$). Choosing test vectors $u_{-k} = z_k \in \mathbb{C}$ ($1 \le k \le K$) and $u_j = \sqrt{\varepsilon}\, f(j\varepsilon)$ for $f \in C_c^\infty(0, \infty)$ and letting $\varepsilon \to 0^+$, $M\varepsilon \to \infty$ shows that $\overline{C}_1 \ge \|W_K\|$, where $W_K$ is the bounded self-adjoint block operator on $\mathcal{H} = \mathbb{C}^K \oplus L^2(0, \infty)$ given by
+\[
+W_K = \begin{pmatrix} i H_K & B_K \\ B_K^* & T_{\mathrm{cont}} \end{pmatrix}.
+\]
+Here $(H_K)_{mn} = \frac{1}{n - m}$ ($m \ne n$, $1 \le m, n \le K$; note $\lambda_{-m} - \lambda_{-n} = n - m$), $(B_K f)_k = \int_0^\infty \frac{i}{-k - x} f(x)\, dx$, $(B_K^* z)(x) = \sum_{k=1}^K \frac{i}{x + k} z_k$, and $(T_{\mathrm{cont}} f)(x) = \mathrm{p.v.}\int_0^\infty \frac{i}{x - y} f(y)\, dy$.
+
+\paragraph{Mellin Diagonalization and Schur Complement.}
+Let $\mathcal{M} : L^2(0, \infty) \to L^2(\mathbb{R})$ be the unitary Mellin transform
+\[
+(\mathcal{M} f)(\xi) := \frac{1}{\sqrt{2\pi}} \int_0^\infty f(x)\, x^{-1/2 - i\xi}\, dx.
+\]
+By standard contour integration (see~\cite[Section~2]{Rodgers2026}), $\mathcal{M}$ diagonalizes $T_{\mathrm{cont}}$ as multiplication by $\pi \tanh(\pi\xi)$, so $\sigma(T_{\mathrm{cont}}) = [-\pi, \pi]$. For any atom $k \in \{1, \dots, K\}$, setting $x = k e^u$ yields
+\[
+\mathcal{M}\!\left(\frac{i}{\cdot + k}\right)(\xi) = \frac{i}{\sqrt{2\pi}} \int_0^\infty \frac{x^{-1/2 - i\xi}}{x + k}\, dx
+= \frac{i}{\sqrt{2\pi k}}\, k^{-i\xi} \int_{-\infty}^\infty \frac{e^{-i\xi u}}{e^{u/2} + e^{-u/2}}\, du
+= i\sqrt{\frac{\pi}{2k}}\, \frac{k^{-i\xi}}{\cosh(\pi\xi)}.
+\]
+Therefore, for any $\mu > \pi$, the resolvent $(\mu I - T_{\mathrm{cont}})^{-1}$ is positive definite and the Schur complement $M_K(\mu) := i H_K + B_K (\mu I - T_{\mathrm{cont}})^{-1} B_K^*$ satisfies the variational equivalence: if there exists $z \in \mathbb{C}^K \setminus \{0\}$ with $\langle z, M_K(\mu) z \rangle > \mu \|z\|_2^2$, then setting $f = (\mu I - T_{\mathrm{cont}})^{-1} B_K^* z \in L^2(0, \infty)$ gives $\langle (z, f), (W_K - \mu I)(z, f) \rangle = \langle z, (M_K(\mu) - \mu I) z \rangle > 0$, proving $\overline{C}_1 \ge \|W_K\| > \mu$.
+
+By unitarity of $\mathcal{M}$, the coupling quadratic form $C_K(\mu) := B_K (\mu I - T_{\mathrm{cont}})^{-1} B_K^*$ evaluates to
+\[
+\langle z, C_K(\mu) z \rangle = \int_{-\infty}^{\infty} \frac{\left|\sum_{k=1}^K i\sqrt{\frac{\pi}{2k}}\, \frac{z_k k^{-i\xi}}{\cosh(\pi\xi)}\right|^2}{\mu - \pi \tanh(\pi\xi)}\, d\xi
+= \frac{1}{2} \int_{-\infty}^{\infty} \frac{\left|\sum_{k=1}^K \frac{z_k}{\sqrt{k}}\, k^{-i\xi}\right|^2}{\mu - \pi \tanh(\pi\xi)}\, \frac{\pi\, d\xi}{\cosh^2(\pi\xi)}.
+\]
+Substituting $t = \tanh(\pi\xi) \in (-1, 1)$ gives $dt = \frac{\pi\, d\xi}{\cosh^2(\pi\xi)}$ and $\xi = \frac{1}{2\pi}\ln\frac{1+t}{1-t}$, which establishes~\eqref{eq:mellin-schur}. (We independently verified the phase sign $-i \ln k$ against a direct $1000 \times 1000$ discrete matrix Schur complement in \texttt{test\_adversarial.py}; flipping the phase sign reverses the imaginary part of $(C_K)_{12}$ and is refuted.)
+
+\paragraph{Unconditional Rigorous Truncation and FLINT Certification.}
+To integrate cleanly near the singular endpoint $t \to 1^-$, substitute $t = 1 - 2e^{-s}$ for $s \in (0, \infty)$, so $dt = 2e^{-s}\,ds$, $\frac{1+t}{1-t} = e^s - 1$, and $\mu - \pi t = (\mu - \pi) + 2\pi e^{-s}$, yielding
+\[
+\langle z, C_K(\mu) z \rangle = \int_0^\infty \frac{\left|\sum_{k=1}^K \frac{z_k}{\sqrt{k}}\, (e^s - 1)^{-\frac{i \ln k}{2\pi}}\right|^2}{(\mu - \pi) + 2\pi e^{-s}}\, e^{-s}\, ds.
+\]
+Crucially, the integrand is \emph{strictly nonnegative} on $(0, \infty)$! Therefore, restricting the integral to the compact subinterval $[10^{-4}, 26]$ yields an \emph{unconditional rigorous lower bound} on $\langle z, C_K(\mu) z \rangle$ with zero truncation-error assumption. For each $K \in \{10, 50, 200, 500\}$, our zero-float verifier loads an explicit quantized integer vector $z^{(K)} \in \mathbb{Z}[i]^K$ from \texttt{certificates.json}, computes $\langle z^{(K)}, i H_K z^{(K)} \rangle$ in exact rational arithmetic, and certifies the integral on $[10^{-4}, 2] \cup [2, 26]$ using FLINT's rigorous complex adaptive quadrature \texttt{acb.integral} to relative tolerance $10^{-10}$. Table~\ref{tab:mellin} and Figure~\ref{fig:mellin} report the certified bounds.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Certified multi-atom Mellin-Toeplitz lower bounds on $\overline{C}_1$ (Theorem~\ref{thm:mellin}).}
+\label{tab:mellin}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+Atoms $K$ & Certified $\mu_K$ & FLINT-Arb Rayleigh Quotient & Excess $\mu_K - \pi$ & vs.\ Rodgers (2026) \\
+\midrule
+1 (Rodgers) & $3.1415926704$ & N/A & $1.681 \times 10^{-8}$ & $1.0\times$ \\
+10 & $3.141639$ & $3.143444633 \pm 1.3\times 10^{-10}$ & $4.635 \times 10^{-5}$ & $2{,}757\times$ \\
+50 & $3.141920$ & $3.142068444 \pm 4.4\times 10^{-10}$ & $3.273 \times 10^{-4}$ & $19{,}473\times$ \\
+200 & $3.142280$ & $3.142452541 \pm 5.9\times 10^{-10}$ & $6.873 \times 10^{-4}$ & $40{,}889\times$ \\
+500 & $3.142480$ & $3.142509040 \pm 3.5\times 10^{-10}$ & $8.873 \times 10^{-4}$ & $52{,}786\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.68\textwidth]{../figures/fig3_mellin_scaling.pdf}
+\caption{Log-log scaling of the certified Mellin-Toeplitz spectral excess $\mu_K - \pi$ for $K = 10, 50, 200, 500$ compared against Rodgers's $K = 1$ bound ($1.681 \times 10^{-8}$).}
+\label{fig:mellin}
+\end{figure}
+
+\section{Proof of Theorem~\ref{thm:yangjit-lb} (Continuum Schur Complement for \texorpdfstring{$\overline{C}(\frac{1}{2})$}{C(1/2)})}
+
+\begin{proof}
+Fix an integer $K \ge 1$ and positive reals $A, B$ with $KA < 1 - B$ and $B \in (0, 1)$. Following Yangjit's periodic discrete-plus-continuum construction~\cite[Section~4]{Yangjit2023}, for a large integer $L \ge 1$ consider the 1-periodic sequence $\Lambda_L \subset \mathbb{R}$ consisting in each unit cell $[m, m+1)$ of $K$ isolated atoms at $m + kA$ ($1 \le k \le K$, each with local spacing $\delta = A$, provided $A \le 1 - B - KA$ and $A \le 1 - (1-B) = B$, which holds for our choice $A = 0.139$, $B = 0.166$, $1 - B - 5A = 0.139 = A$!) together with $L$ equally spaced continuum points at $m + 1 - B + \frac{r}{L}B$ ($0 \le r < L$, spacing $\delta = B/L$).
+
+Using the exact cotangent-series identity $\sum_{n \in \mathbb{Z}} (x - n)^{-2} = \pi^2 \csc^2(\pi x)$ ($x \notin \mathbb{Z}$) and $\sum_{n \ne 0} n^{-2} = \frac{\pi^2}{3}$, testing~\eqref{eq:yangjit-family} at $\alpha = \frac{1}{2}$ with 1-periodic weights $\tau_k \in \mathbb{R}$ on the $K$ atoms and $\sqrt{B/L}\,\phi(u)$ on the continuum points $u \in [1-B, 1]$ yields in the limit $L \to \infty$ (normalized by dividing by $\pi^2$) the block self-adjoint operator on $\mathbb{R}^K \oplus L^2(1 - B, 1)$:
+\[
+\mathcal{Q} = \begin{pmatrix} D & \frac{1}{2} E \\ \frac{1}{2} E^* & \frac{1}{3} I \end{pmatrix}.
+\]
+Here $D_{kj}$ is given by~\eqref{eq:thm3-DG} (the atom-atom interaction $\frac{A^2}{\pi^2}\sum_n ((k-j)A - n)^{-2}$), the continuum-continuum block limits to multiplication by $\frac{1}{\pi^2} \cdot \frac{\pi^2}{3} = \frac{1}{3}$ (because for points inside $[1-B, 1]$ separated by $h = B/L \to 0$, $\sum_{r \ne s} \frac{h^2}{((r-s)h)^2} = \frac{\pi^2}{3}$ while the $n \ne 0$ period copies contribute $O(h) \to 0$), and the symmetrized atom-continuum kernel $\frac{1}{2}\bigl(A^{3/2} h^{1/2} + h^{3/2} A^{1/2}\bigr) \cdot \pi^2 \csc^2(\pi(u - kA))$ scales in $L^2$ norm (after dividing by $\sqrt{h}$ and $\pi^2$) to $\frac{1}{2} E_{k}(u) := \frac{1}{2} A^{3/2} \csc^2(\pi(u - kA))$ as $h \to 0^+$!
+
+Therefore, for any $\lambda > \frac{1}{3}$, the Schur complement of $\mathcal{Q} - \lambda I$ with respect to the continuum block $\frac{1}{3} I - \lambda I$ is
+\[
+S(\lambda) := D - \lambda I + \frac{1}{4(\lambda - 1/3)} E E^* = D + \frac{1}{4(\lambda - 1/3)} G - \lambda I,
+\]
+where $G_{kj} = (E E^*)_{kj} = A^3 \int_{1-B}^1 \csc^2(\pi(u - kA))\csc^2(\pi(u - jA))\,du$ matches~\eqref{eq:thm3-DG}. If $\tau^\top (D + \frac{1}{4(\lambda - 1/3)} G) \tau > \lambda \tau^\top \tau$, then setting $\phi = \frac{1}{2(\lambda - 1/3)} E^* \tau \in L^2(1-B, 1)$ satisfies $\langle (\tau, \phi), \mathcal{Q}(\tau, \phi) \rangle > \lambda (\|\tau\|_2^2 + \|\phi\|_2^2)$, proving $\overline{C}(\frac{1}{2}) > \lambda \pi^2$.
+
+\paragraph{Closed-Form Antiderivatives (Zero Numerical Quadrature).}
+Substituting $v = \pi u \in [\pi(1-B), \pi]$ with $a = \pi k A$ and $b = \pi j A$, every entry $G_{kj}$ evaluates in exact closed form via elementary antiderivatives:
+\begin{itemize}
+\item For $k = j$: $\frac{d}{dv}\bigl[-\frac{1}{3}\cot(v - a)(\csc^2(v - a) + 2)\bigr] = \csc^4(v - a)$, so
+\[
+G_{kk} = \frac{A^3}{\pi} \left[-\frac{1}{3}\cot(v - a)\bigl(\csc^2(v - a) + 2\bigr)\right]_{v = \pi(1-B)}^{v = \pi}.
+\]
+\item For $k \ne j$: using the partial-fraction identity
+\begin{align*}
+\csc^2(v - a)\csc^2(v - b) = \csc^2(b - a)\Bigl[&\csc^2(v - a) + \csc^2(v - b) \\
+&+ 2\cot(b - a)\bigl(\cot(v - a) - \cot(v - b)\bigr)\Bigr],
+\end{align*}
+an exact elementary antiderivative is
+\[
+F_{kj}(v) := \frac{-\cot(v - a) - \cot(v - b) - 2\cot(b - a)\ln\left|\frac{\sin(v - b)}{\sin(v - a)}\right|}{\sin^2(b - a)},
+\]
+giving $G_{kj} = \frac{A^3}{\pi}\bigl(F_{kj}(\pi) - F_{kj}(\pi(1-B))\bigr)$.
+\end{itemize}
+(Every single one of these 25 closed-form formulas is independently cross-checked against 55-digit numerical quadrature in \texttt{hp\_check.py} with maximum discrepancy $9.56 \times 10^{-58}$.)
+
+Specializing to $K = 5$, $A = \frac{139}{1000}$, $B = \frac{83}{500}$ (note $1 - B - 5A = 0.139 = A < B$, so every atom has exact local spacing $\delta = A$), $\lambda = \frac{350564}{1000000}$, and $\tau = (100000,\allowbreak 178539,\allowbreak 206972,\allowbreak 178539,\allowbreak 100000)^\top$, FLINT-Arb certifies in \texttt{verify\_zero\_float.py} that the Rayleigh quotient equals $0.3505652383\dots > 0.350564 > 0.35047$, proving~\eqref{eq:thm3-num}.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:phase} (Exact 1D Phase-Transition Extremizers)}
+
+\begin{proof}
+For any integer $k \ge 1$ and $\gamma \in \mathbb{Q}$, subtracting~\eqref{eq:sgamma-def} at $k - 1$ from $S_\gamma(k)$ gives
+\[
+S_\gamma(k) - S_\gamma(k-1) = \frac{1 - \gamma}{k^2} + \frac{1}{k+1} - \frac{1}{k}
+= \frac{(1 - \gamma)(k+1) - k}{k^2(k+1)}
+= \frac{1 - \gamma(k+1)}{k^2(k+1)},
+\]
+proving~\eqref{eq:sgamma-diff}. Since the denominator $k^2(k+1)$ is strictly positive, $S_\gamma(k) > S_\gamma(k-1)$ if and only if $\gamma < \frac{1}{k+1}$, equality holds if and only if $\gamma = \gamma_k = \frac{1}{k+1}$, and $S_\gamma(k) < S_\gamma(k-1)$ if and only if $\gamma > \frac{1}{k+1}$. Hence $S_\gamma(k)$ increases strictly for $k < \gamma^{-1} - 1$ and decreases strictly for $k > \gamma^{-1} - 1$, yielding unique global maximizer $k^*(\gamma) = \lfloor \gamma^{-1} \rfloor - 1$ whenever $\gamma^{-1} \notin \mathbb{Z}$.
+
+At $\gamma = \frac{29}{100}$, we have $\gamma^{-1} = \frac{100}{29} \in (3, 4)$, so $k^* = 2$ and
+\[
+S_{29/100}(2) = \frac{71}{100}\left(1 + \frac{1}{4}\right) + \frac{1}{3} = \frac{71}{80} + \frac{1}{3} = \frac{293}{240} = 1.2208\overline{3}.
+\]
+To deduce the lower bound on $c_R$, take $\delta_\ell = 1$, $\delta_m = \rho \to \infty$, $L \gg \rho$, and place around $\lambda_\ell = 0$ on both sides the $k = 2$ configuration $\{\pm 1, \pm 2\}$ followed by dense continuum clouds on $(-\infty, -3]$ and $[3, L/2]$ with spacing $h \to 0^+$. As $\rho \to \infty$ ($s \to 0^+$) and $L/\rho \to \infty$ ($\tau \to 0^+$), we have $k(s) \to 0$, $w_\gamma(s\delta_n) \to 1$, and $w_\gamma(h) \to 1$, so the two sides of $\lambda_\ell = 0$ each contribute $S_{29/100}(2)$ to $\mathrm{Out}_A + \mathrm{In}_A$, giving $\lim R(s, \tau) = 2\bigl(S_{29/100}(2) + S_{29/100}(2)\bigr) = 4\cdot\frac{293}{240} = \frac{293}{60} \approx 4.88333$. Thus $c_R \ge \frac{293}{60}$, showing that our certified Lemma~B constant $c_R = 5.20$ lies within $6.5\%$ of the 1D extremizer barrier (Figure~\ref{fig:kernel}(b)). All statements of Theorem~\ref{thm:phase} are formally verified in Lean~4.36.0 (\texttt{phase\_transition\_step\_\allowbreak universal}, \texttt{phase\_transition\_\allowbreak critical}, and \texttt{phase\_transition\_global\_max\_\allowbreak 29\_100}).
+\end{proof}
+
+\section{Five-Layer Independent Verification and Reproducibility}
+
+To eliminate any possibility of floating-point rounding error, transcription mismatch, or subtle phase-sign bugs, every theorem in this paper is backed by a public MIT-licensed verification repository (\url{https://github.com/lluiseriksson/montgomery-vaughan-hilbert-records}) passing five independent verification layers under continuous integration (Table~\ref{tab:verification}).
+
+\begin{table}[t]
+\centering
+\caption{Five-layer verification matrix executed under automated CI.}
+\label{tab:verification}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Layer & Artifact & Scope & Result \\
+\midrule
+(a) Zero-float & \texttt{verify\_zero\_float.py} & AST=(0,0,0), $\mathbb{Q}$ + FLINT-Arb, Thms.~1 to 4 & PASS (all 4) \\
+(b) 55-digit HP & \texttt{hp\_check.py} & Independent \texttt{mpmath}; err $9.6\times 10^{-58}$ & \texttt{HP\_ALL\_PASS} \\
+(c) Adversarial & \texttt{test\_adversarial.py} & \texttt{pytest -W error}: matrices + neg.\ controls & 7/7 PASS \\
+(d) Formal proof & \texttt{MontgomeryVaughan.lean} & Lean~4.36.0 \texttt{Init}-only (\texttt{-DwarningAsError}) & 18/18 thms \\
+(e) Axiom audit & \texttt{AuditAxioms.lean} & 0 \texttt{sorry}/\texttt{native\_decide}/\texttt{Classical.choice} & $\subseteq \{\texttt{propext},\texttt{Quot.sound}\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In particular, Layer~(c) includes explicit adversarial negative controls that refute falsely tightened bounds ($c_0 = 1.00$, $c_K = 3.30$, $c_R = 4.60$), refute inflated spectral claims ($\mu = 3.145$ at $K = 10$ in Theorem~\ref{thm:mellin}, $\lambda = 0.3510$ in Theorem~\ref{thm:yangjit-lb}), and catch any sign reversal in the Mellin phase factor against a direct $1000 \times 1000$ finite matrix Schur complement.
+
+\section{Concluding Remarks}
+
+Three natural directions emerge from our results. First, on the upper-bound side, replacing the separable weight $w_\gamma(\delta_n/\delta_m)$ by a two-parameter or non-separable splitting of $M - \gamma K$, or tightening Lemma~B via 4-neighbor peeling and centered interior intervals, could push $\overline{C}_1$ closer to $4.0$ (though the 1D extremizer barrier of Theorem~\ref{thm:phase} suggests that breaking $3.9$ requires moving beyond a single Cauchy-Schwarz step on $M - \gamma K$). Second, on the lower-bound side, Theorem~\ref{thm:mellin} raises a sharp asymptotic question: as the number of half-lattice atoms $K \to \infty$, what is the exact limiting spectral excess $\lim_{K \to \infty} (\mu_K - \pi)$ of the half-lattice-plus-continuum operator $W_K$? Our certified values at $K = 10, 50, 200, 500$ grow steadily from $4.6 \times 10^{-5}$ to $8.87 \times 10^{-4}$ with no sign of saturation yet. Third, in Theorem~\ref{thm:yangjit-lb}, increasing $K$ beyond $5$ and allowing nonuniform atom spacings in the periodic unit cell may further elevate the lower bound on $\overline{C}(\frac{1}{2})$.
+
+\begin{thebibliography}{15}
+
+\bibitem{CarneiroLittmann2024}
+E.~Carneiro and F.~Littmann,
+\emph{Monotone extremal functions and the weighted Hilbert's inequality},
+Math.\ Comp.\ \textbf{93} (2024), pp.~2379 to 2404.
+
+\bibitem{GV1981}
+S.~W.~Graham and J.~D.~Vaaler,
+\emph{A class of extremal functions for the Fourier transform},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{265} (1981), pp.~283 to 302.
+
+\bibitem{HLP1952}
+G.~H.~Hardy, J.~E.~Littlewood, and G.~P\'olya,
+\emph{Inequalities}, 2nd ed.,
+Cambridge University Press, Cambridge, 1952.
+
+\bibitem{Montgomery1978}
+H.~L.~Montgomery,
+\emph{The analytic principle of the large sieve},
+Bull.\ Amer.\ Math.\ Soc.\ \textbf{84} (1978), pp.~547 to 567.
+
+\bibitem{Montgomery1994}
+H.~L.~Montgomery,
+\emph{Ten Lectures on the Interface Between Analytic Number Theory and Harmonic Analysis},
+CBMS Regional Conference Series in Mathematics, Vol.~84, Amer.\ Math.\ Soc., Providence, RI, 1994.
+
+\bibitem{MV1973}
+H.~L.~Montgomery and R.~C.~Vaughan,
+\emph{The large sieve},
+Mathematika \textbf{20} (1973), pp.~119 to 134.
+
+\bibitem{MV1974}
+H.~L.~Montgomery and R.~C.~Vaughan,
+\emph{Hilbert's inequality},
+J.\ London Math.\ Soc.\ (2) \textbf{8} (1974), pp.~73 to 82.
+
+\bibitem{MV1999}
+H.~L.~Montgomery and J.~D.~Vaaler,
+\emph{A further generalization of Hilbert's inequality},
+Mathematika \textbf{46} (1999), pp.~35 to 39.
+
+\bibitem{Preissmann1984}
+E.~Preissmann,
+\emph{Sur une in\'egalit\'e de Montgomery et Vaughan},
+Enseign.\ Math.\ (2) \textbf{30} (1984), pp.~95 to 113.
+
+\bibitem{PL2013}
+E.~Preissmann and O.~L\'ev\^eque,
+\emph{On generalized weighted Hilbert matrices},
+Pacific J.\ Math.\ \textbf{265} (2013), pp.~199 to 219.
+
+\bibitem{Rodgers2026}
+B.~Rodgers,
+\emph{A counterexample to a conjecture on a weighted Hilbert's inequality},
+arXiv:2608.12315 (August 2026).
+
+\bibitem{Schur1911}
+I.~Schur,
+\emph{Bemerkungen zur Theorie der beschr\"ankten Bilinearformen mit unendlich vielen Ver\"anderlichen},
+J.\ Reine Angew.\ Math.\ \textbf{140} (1911), pp.~1 to 28.
+
+\bibitem{Shan1984}
+Z.~Shan,
+\emph{On a theorem of Montgomery and Vaughan},
+J.\ China Univ.\ Sci.\ Tech.\ \textbf{14} (1984), pp.~229 to 232.
+
+\bibitem{Weyl1908}
+H.~Weyl,
+\emph{Singul\"are Integralgleichungen mit besonderer Ber\"ucksichtigung des Fourierschen Integraltheorems},
+Inaugural-Dissertation, G\"ottingen, 1908.
+
+\bibitem{Yangjit2023}
+W.~Yangjit,
+\emph{On the Montgomery-Vaughan weighted generalization of Hilbert's inequality},
+Proc.\ Amer.\ Math.\ Soc.\ Ser.\ B \textbf{10} (2023), pp.~439 to 454.
+
+\end{thebibliography}
+
+\end{document}
