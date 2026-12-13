@@ -223,3 +223,45 @@ def test_theorem4_phase_transition_and_negative_control():
     # Negative control: crossing gamma_2 = 1/3 shifts maximizer from k*=2 to k*=1
     g_above = Fraction(34, 100)
     assert S_g(g_above, 1) > S_g(g_above, 2)
+
+
+def test_monotone_truncation_path_outer_sum():
+    """Verify Lemma 2.3 (monotone truncation to [0,1]^3) across all 7 active sets."""
+    rng = np.random.default_rng(20261214)
+
+    def g_s(d, s):
+        return d * w_gamma_np(d, 0.29) * w_gamma_np(s * d, 0.29)
+
+    def f_out(x, a):
+        return 1.0 / ((x ** 2) * ((1.0 + a * x) ** 2))
+
+    def I_out(u, a):
+        if a == 0.0:
+            return 1.0 / u
+        z = a * u
+        return (1.0 / u) * (1.0 + z / (1.0 + z) - 2.0 * z * np.log(1.0 + 1.0 / z))
+
+    def F_out(d1, d2, d3, a, s):
+        X1 = max(1.0, d1)
+        X2 = X1 + max(d1, d2)
+        X3 = X2 + max(d2, d3)
+        return (
+            float(g_s(d1, s)) * f_out(X1, a)
+            + float(g_s(d2, s)) * f_out(X2, a)
+            + float(g_s(d3, s)) * f_out(X3, a)
+            + I_out(X3 + 0.5 * d3, a)
+        )
+
+    # Test representative triples triggering every one of the 7 nonempty active sets S <= {1,2,3}
+    samples = [
+        (0.5, 0.4, 2.3), (0.5, 2.1, 0.4), (0.5, 2.1, 2.5),
+        (2.2, 0.4, 0.5), (2.2, 2.4, 0.5), (2.2, 0.4, 2.5), (2.2, 2.5, 2.8),
+    ]
+    for _ in range(80):
+        samples.append(tuple(rng.uniform(0.0, 5.0, size=3)))
+    for s in (0.0, 0.25, 0.6, 1.0):
+        for a in (0.0, 0.1, 0.3, 0.5):
+            for d1, d2, d3 in samples:
+                v_full = F_out(d1, d2, d3, a, s)
+                v_trunc = F_out(min(d1, 1.0), min(d2, 1.0), min(d3, 1.0), a, s)
+                assert v_full <= v_trunc + 1e-13, f"Truncation failed at {(d1, d2, d3, a, s)}: {v_full} > {v_trunc}"

@@ -437,20 +437,20 @@ def ub_in_mge3_renorm(a0: arb, a1: arb, s0: arb, d_cap_hi: arb, R_cap_hi: arb = 
     d1_top = TWO.min(d_cap_hi)
 
     ub_extra = -arb(100)
-    if a0 <= arb(1) / FOUR and d_cap_hi >= TWO:
-        a2 = a1.min(arb(1) / FOUR)
+    if a0 <= arb(1) / arb(8) and d_cap_hi >= TWO:
+        a2 = a1.min(arb(1) / arb(8))
         v_d1 = (
-            TWO * (ONE - GAMMA) * w_pt(TWO * s0) / (FOUR * ((ONE - TWO * a2) ** 2))
-            + I_in_renorm_ub(TWO, a0, a1)
+            (ONE - GAMMA) * w_pt(TWO * s0) * (HALF / ((ONE - TWO * a2) ** 2)).max(arb(8) * a2)
+            + I_in_renorm_ub(THREE, a0, a1)
         )
         ub_extra = ub_extra.max(v_d1)
-    if a0 <= arb(1) / arb(6):
-        a3 = a1.min(arb(1) / arb(6))
+    if a0 <= arb(1) / arb(10):
+        a3 = a1.min(arb(1) / arb(10))
         t1_max = (ONE - GAMMA) * w_pt(s0) * (ONE / ((ONE - a3) ** 2)).max(HALF / ((ONE - TWO * a3) ** 2))
         v_d2 = (
             t1_max
-            + TWO * (ONE - GAMMA) * w_pt(TWO * s0) / (arb(9) * ((ONE - THREE * a3) ** 2))
-            + I_in_renorm_ub(THREE, a0, a1)
+            + (ONE - GAMMA) * w_pt(TWO * s0) * ((ONE / THREE) / ((ONE - THREE * a3) ** 2)).max(arb(8) * a3)
+            + I_in_renorm_ub(FOUR, a0, a1)
         )
         ub_extra = ub_extra.max(v_d2)
 
@@ -480,12 +480,15 @@ def ub_in_mge3_renorm(a0: arb, a1: arb, s0: arb, d_cap_hi: arb, R_cap_hi: arb = 
     return ub_main.max(arb(ub_extra.upper()))
 
 
-def certify_side_1d_range(s0: arb, d_cap_fn, a_lo: arb, a_hi: arb, target: arb) -> bool:
+def certify_side_1d_range(s0: arb, d_cap_fn, a_lo: arb, a_hi: arb, target: arb, stats=None) -> bool:
     """Certify Tot_side(a, s0) < target for ALL a in [a_lo, a_hi] via pure 1D adaptive bisection on a!"""
     if a_hi <= a_lo:
         out0 = ub_out_3(a_lo, a_lo, s0, renorm=False, splits=500)
         in0 = ub_in_mge3_renorm(a_lo, a_lo, s0, d_cap_fn(a_lo), None, splits=280)
-        return (out0 + in0) < target
+        v0 = out0 + in0
+        if stats is not None:
+            stats["max_ub"] = arb(v0.upper())
+        return v0 < target
 
     span = a_hi - a_lo
     if span <= arb(1) / arb(32):
@@ -499,6 +502,7 @@ def certify_side_1d_range(s0: arb, d_cap_fn, a_lo: arb, a_hi: arb, target: arb) 
     # Push in reverse order so leftmost interval (near a=0, tightest!) is checked FIRST!
     stack = [(a_lo + span * arb(k) / arb(n0), a_lo + span * arb(k + 1) / arb(n0)) for k in range(n0 - 1, -1, -1)]
     iters = 0
+    max_ub_seen = -arb(100)
     while stack:
         a0, a1 = stack.pop()
         iters += 1
@@ -509,7 +513,7 @@ def certify_side_1d_range(s0: arb, d_cap_fn, a_lo: arb, a_hi: arb, target: arb) 
         narrow = (a1 - a0) <= arb(1) / arb(30)
         tiers = ((120, 70), (650, 320)) if narrow else ((100, 60), (400, 200))
         margins = (arb(30) / arb(100), ZERO)
-        # m_side = 1, 2 rarely binds near a=0; check it once cheaply first!
+        # m_side = 1, 2 (and m_side = 0 since in_12 >= 0) uses UNRENORMALIZED Out_3 (zero counterterm cancellation)!
         out_raw_fast = ub_out_3(a0, a1, s0, renorm=False, splits=60)
         in_12 = ub_in_m12_side(a0, a1, s0, d_cap, None, splits=45)
         tot_12 = out_raw_fast + in_12
@@ -518,6 +522,7 @@ def certify_side_1d_range(s0: arb, d_cap_fn, a_lo: arb, a_hi: arb, target: arb) 
             out_raw_fast = ub_out_3(a0, a1, s0, renorm=False, splits=250)
             in_12 = ub_in_m12_side(a0, a1, s0, d_cap, None, splits=120)
             tot_12 = out_raw_fast + in_12
+        cell_ub = arb(tot_12.upper())
         if tot_12 < target:
             for ti, (sp_o, sp_i) in enumerate(tiers):
                 in_3 = ub_in_mge3_renorm(a0, a1, s0, d_cap, None, splits=sp_i)
@@ -527,20 +532,24 @@ def certify_side_1d_range(s0: arb, d_cap_fn, a_lo: arb, a_hi: arb, target: arb) 
                 out_ren = ub_out_3(a0, a1, s0, renorm=True, splits=sp_o)
                 tot = out_ren + in_3
                 if tot < target:
+                    cell_ub = cell_ub.max(arb(tot.upper()))
                     passed = True
                     break
                 if (tot - target - margins[ti]).mid() > ZERO:
                     break
         if passed:
+            max_ub_seen = max_ub_seen.max(cell_ub)
             continue
         am = HALF * (a0 + a1)
         stack.append((a0, am))
         stack.append((am, a1))
+    if stats is not None:
+        stats["max_ub"] = max_ub_seen
     return True
 
 
-def certify_side_1d(s0: arb, d_cap_fn, a_hi: arb, target: arb) -> bool:
-    return certify_side_1d_range(s0, d_cap_fn, ZERO, a_hi, target)
+def certify_side_1d(s0: arb, d_cap_fn, a_hi: arb, target: arb, stats=None) -> bool:
+    return certify_side_1d_range(s0, d_cap_fn, ZERO, a_hi, target, stats=stats)
 
 
 def certify_m1_side_1d(s0: arb, a_hi: arb, target: arb) -> bool:
@@ -579,12 +588,13 @@ def verify_lemma_B():
         return CK_ARB * k_s + CR_ARB * (ONE - k_s)
 
     # Step 1: Certify Side B (s = 1) ONCE:
-    #   On tau in [0, 3/10], d_cap_B >= 2 for ALL s in [0, 1], so certify Tot_B < 208/100 ONCE!
+    #   On tau in [0, 3/10], d_cap_B >= 2 for ALL s in [0, 1], so certify Tot_B < 2085/1000 ONCE!
     #   On tau in [3/10, 1/2], certify the 7 monotone regimes in r0 (takes <0.1s each!).
     out_B0 = ub_out_3(ZERO, ZERO, ONE, renorm=False, splits=500)
     assert out_B0 < arb(103) / arb(100)
     t_split = arb(3) / arb(10)
-    assert certify_side_1d_range(ONE, lambda t0: TWO, ZERO, t_split, arb(2085) / arb(1000)), "Side B [0, 0.3] failed"
+    st_b0 = {}
+    assert certify_side_1d_range(ONE, lambda t0: TWO, ZERO, t_split, arb(2085) / arb(1000), stats=st_b0), "Side B [0, 0.3] failed"
     ub_regimes = [
         (arb(0), arb(255) / arb(100)),
         (arb(2) / arb(16), arb(253) / arb(100)),
@@ -594,15 +604,19 @@ def verify_lemma_B():
         (arb(7) / arb(16), arb(216) / arb(100)),
         (arb(8) / arb(16), arb(2085) / arb(1000)),
     ]
+    regime_stats = []
     for r_cut, u_b_tgt in ub_regimes:
         s_cut = r_cut * r_cut
+        st_reg = {}
         assert certify_side_1d_range(
             ONE,
             lambda t0, sc=s_cut: ((ONE - t0) / t0 - sc).max(ZERO),
             t_split,
             HALF,
             u_b_tgt,
+            stats=st_reg,
         ), f"Side B [0.3, 0.5] failed at r_cut={r_cut}, tgt={u_b_tgt}"
+        regime_stats.append((r_cut, u_b_tgt, st_reg["max_ub"], u_b_tgt - st_reg["max_ub"]))
     U_B_m1 = arb(260) / arb(100)
     assert certify_m1_side_1d(ONE, HALF, U_B_m1)
 
@@ -622,7 +636,7 @@ def verify_lemma_B():
     )
     stack = [(r_pts[i], r_pts[i + 1]) for i in range(len(r_pts) - 1)]
     r_slices = 0
-    max_ratio_seen = ZERO
+    certified_slices = []
 
     while stack:
         r0, r1 = stack.pop()
@@ -652,7 +666,7 @@ def verify_lemma_B():
         # Similarly for m = 1 on Side A (Side B only has out_B0!):
         T_A_m1 = (HALF * (ONE + s0) * B_lo - s0 * out_B0).min(HALF * (ONE + s1) * B_lo - s1 * out_B0)
 
-        # Check m = 1 on Side B: (2/(1+s))*Out_A(0, s0) + (2s/(1+s))*U_B_m1 < B_lo
+        # Check m = 1 on Side B (and m = 0 since out_B0 <= U_B_m1): (2/(1+s))*Out_A(0, s0) + (2s/(1+s))*U_B_m1 < B_lo
         out_A0 = ub_out_3(ZERO, ZERO, s0, renorm=False, splits=200)
         R_m1_B = (
             ((TWO / (ONE + s0)) * out_A0 + (TWO * s0 / (ONE + s0)) * U_B_m1)
@@ -666,17 +680,24 @@ def verify_lemma_B():
                 return TWO
             return (ONE / a0 - ONE - ONE / s1).max(ZERO)
 
-        ok_m2 = (T_A > ZERO) and certify_side_1d(s0, d_cap_A, a_hi, T_A)
+        st_a = {}
+        ok_m2 = (T_A > ZERO) and certify_side_1d(s0, d_cap_A, a_hi, T_A, stats=st_a)
         ok_m1 = (R_m1_B < B_lo) and (T_A_m1 > ZERO) and certify_m1_side_1d(s0, a_hi, T_A_m1)
 
         if ok_m2 and ok_m1:
+            tot_a_ub = st_a["max_ub"]
+            R_ub = (
+                ((TWO / (ONE + s0)) * tot_a_ub + (TWO * s0 / (ONE + s0)) * U_B)
+                .max((TWO / (ONE + s1)) * tot_a_ub + (TWO * s1 / (ONE + s1)) * U_B)
+            ).max(R_m1_B)
+            certified_slices.append((r0, r1, B_lo, R_ub, B_lo - R_ub, T_A - tot_a_ub))
             continue
 
         rm = HALF * (r0 + r1)
         stack.append((r0, rm))
         stack.append((rm, r1))
 
-    return r_slices, max_ratio_seen
+    return r_slices, {"out_B0": out_B0, "side_B_low": st_b0["max_ub"], "regimes": regime_stats, "slices": certified_slices}
 
 
 # =========================================================================
@@ -849,8 +870,12 @@ def main():
     print(f"[THM1_LEMMA_A] PASS c0 <= {C0_Q} ({boxesA} boxes, {time.time() - t1:.2f}s)", flush=True)
 
     t2 = time.time()
-    r_slices, _ = verify_lemma_B()
-    print(f"[THM1_LEMMA_B] PASS cK <= {CK_Q}, cR <= {CR_Q} ({r_slices} 1D r-slices, {time.time() - t2:.2f}s)", flush=True)
+    r_slices, info_b = verify_lemma_B()
+    min_margin = min((sl[4] for sl in info_b["slices"]), key=lambda x: arb_upper_key(-x))
+    print(f"[THM1_LEMMA_B] PASS cK <= {CK_Q}, cR <= {CR_Q} ({r_slices} 1D r-slices, min_margin={min_margin.str(5)}, {time.time() - t2:.2f}s)", flush=True)
+    print(f"[LEMMA_B_SIDEB] out_B0 <= {info_b['out_B0'].str(6)} (< 1.03), tau in [0,0.3] <= {info_b['side_B_low'].str(6)} (< 2.085)", flush=True)
+    for r_cut, tgt, ub_v, marg in info_b["regimes"]:
+        print(f"  regime r0>={r_cut.str(5)}: max_ub={ub_v.str(6)} < tgt={tgt.str(5)} (margin={marg.str(5)})", flush=True)
 
     U_ub, C1_ub, pU, pC1 = verify_theorem1_quadratic()
     print(f"[THM1_FINAL]   PASS C(1/2) <= {U_ub} < {U_CERT_Q} (Preissmann {pU})", flush=True)
