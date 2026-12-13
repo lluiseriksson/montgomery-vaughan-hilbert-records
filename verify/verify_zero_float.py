@@ -441,7 +441,7 @@ def ub_in_mge3_renorm(a0: arb, a1: arb, s0: arb, d_cap_hi: arb, R_cap_hi: arb = 
         a2 = a1.min(arb(1) / arb(8))
         v_d1 = (
             (ONE - GAMMA) * w_pt(TWO * s0) * (HALF / ((ONE - TWO * a2) ** 2)).max(arb(8) * a2)
-            + I_in_renorm_ub(THREE, a0, a1)
+            + I_in_renorm_ub(TWO, a0, a1)
         )
         ub_extra = ub_extra.max(v_d1)
     if a0 <= arb(1) / arb(10):
@@ -450,7 +450,7 @@ def ub_in_mge3_renorm(a0: arb, a1: arb, s0: arb, d_cap_hi: arb, R_cap_hi: arb = 
         v_d2 = (
             t1_max
             + (ONE - GAMMA) * w_pt(TWO * s0) * ((ONE / THREE) / ((ONE - THREE * a3) ** 2)).max(arb(8) * a3)
-            + I_in_renorm_ub(FOUR, a0, a1)
+            + I_in_renorm_ub(THREE, a0, a1)
         )
         ub_extra = ub_extra.max(v_d2)
 
@@ -760,7 +760,7 @@ def verify_theorem2(certs):
         def integrand(s_c, analytic):
             es = s_c.exp()
             em = (-s_c).exp()
-            L_c = (es - acb(1)).log()
+            L_c = (es - acb(1)).log(analytic=analytic)
             f1 = acb(0)
             f2 = acb(0)
             for k in range(K):
